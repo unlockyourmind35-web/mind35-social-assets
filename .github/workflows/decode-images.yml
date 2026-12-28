@@ -1,0 +1,29 @@
+name: decode-images
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 images into public/
+        run: |
+          set -e
+          mkdir -p public
+          for f in b64/*.b64; do
+            n=$(basename "$f" .b64)
+            if [ -e "public/$n" ]; then echo "exists, skipping $n"; continue; fi
+            base64 -d "$f" > "public/$n"
+            file "public/$n"
+            sha256sum "public/$n"
+          done
+      - name: Commit decoded images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public
+          git diff --cached --quiet && echo "nothing to commit" && exit 0
+          git commit -m "Decode New Year Reset graphics into public/"
+          git push
